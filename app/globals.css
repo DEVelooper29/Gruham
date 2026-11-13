@@ -1,0 +1,13 @@
+@tailwind base; @tailwind components; @tailwind utilities;
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+body { margin:0; background:#f6f7f4; color:#20251f; font-family:Arial,Helvetica,sans-serif; font-size:17px; }
+button,input,select,textarea { font:inherit; }
+button { cursor:pointer; }
+.field { width:100%; border:1px solid #cbd2c8; border-radius:12px; padding:13px 14px; background:white; min-height:50px; color:#20251f; }
+.btn { border-radius:12px; padding:13px 18px; min-height:50px; font-weight:700; }
+.btn-primary { background:#245c43; color:white; }
+.btn-secondary { background:#e8eee8; color:#234b37; }
+.card { background:white; border:1px solid #e3e8e1; border-radius:16px; padding:18px; box-shadow:0 2px 8px #1c2b1c08; }
+.muted { color:#69736a; }
+.label { display:block; font-weight:700; margin-bottom:7px; font-size:15px; }
