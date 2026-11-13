@@ -625,17 +625,34 @@ export default function Home() {
   }
 
   function whatsappUrl(order: Order) {
-    const lines = (order.order_items || []).map(i =>
-      `• ${i.item_name} — ${i.pack_size || quantityLabel(Number(i.quantity), i.unit)} × ${i.pack_count || 1}`
-    ).join("\n");
+    const lines = (order.order_items || []).map(item => {
+      const productLine = `• ${item.item_name} — ${item.pack_size || quantityLabel(Number(item.quantity), item.unit)} × ${item.pack_count || 1}`;
+      return item.remarks?.trim()
+        ? `${productLine}\n  Special request: ${item.remarks.trim()}`
+        : productLine;
+    }).join("\n");
+
     const delivery = order.delivery_preference === "Delivery"
       ? `VFast Delivery\nAddress: ${order.delivery_address}`
       : "Self Pickup";
+
     const finalAmount = Number(order.total_amount) || (order.order_items || []).reduce(
       (sum, item) => sum + Number(item.unit_price) * Number(item.pack_count || 1), 0
     );
-    const message = `Hello ${order.customer_name},\n\nPlease confirm your Gruham order:\n${lines}\n\nFinal amount to pay: ${money(finalAmount)}\n\nExpected delivery: ${order.delivery_date}\nDelivery preference: ${delivery}${order.delivery_instructions ? `\nDelivery instructions: ${order.delivery_instructions}` : ""}\n\nThank you!`;
-    const number = order.customer_phone.replace(/\\D/g, "");
+
+    const message = `Hello ${order.customer_name},
+
+Please confirm your Gruham order:
+${lines}
+
+${order.remarks?.trim() ? `Order comments: ${order.remarks.trim()}\n\n` : ""}Final amount to pay: ${money(finalAmount)}
+
+Expected delivery: ${order.delivery_date}
+Delivery preference: ${delivery}${order.delivery_instructions ? `\nDelivery instructions: ${order.delivery_instructions}` : ""}
+
+Thank you!`;
+
+    const number = order.customer_phone.replace(/\D/g, "");
     return `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
   }
 
