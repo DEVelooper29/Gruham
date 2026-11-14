@@ -234,6 +234,7 @@ export default function Home() {
   const [productionEndDate, setProductionEndDate] = useState(today());
   const [dailyPlanSection, setDailyPlanSection] = useState<"production" | "customer">("production");
   const [expandedProduction, setExpandedProduction] = useState<Record<string, boolean>>({});
+  const [expandedCustomers, setExpandedCustomers] = useState<Record<string, boolean>>({});
   const [customerId, setCustomerId] = useState("");
   const [customerName, setCustomerName] = useState("");
   const [phone, setPhone] = useState("");
@@ -625,34 +626,17 @@ export default function Home() {
   }
 
   function whatsappUrl(order: Order) {
-    const lines = (order.order_items || []).map(item => {
-      const productLine = `• ${item.item_name} — ${item.pack_size || quantityLabel(Number(item.quantity), item.unit)} × ${item.pack_count || 1}`;
-      return item.remarks?.trim()
-        ? `${productLine}\n  Special request: ${item.remarks.trim()}`
-        : productLine;
-    }).join("\n");
-
+    const lines = (order.order_items || []).map(i =>
+      `• ${i.item_name} — ${i.pack_size || quantityLabel(Number(i.quantity), i.unit)} × ${i.pack_count || 1}`
+    ).join("\n");
     const delivery = order.delivery_preference === "Delivery"
       ? `VFast Delivery\nAddress: ${order.delivery_address}`
       : "Self Pickup";
-
     const finalAmount = Number(order.total_amount) || (order.order_items || []).reduce(
       (sum, item) => sum + Number(item.unit_price) * Number(item.pack_count || 1), 0
     );
-
-    const message = `Hello ${order.customer_name},
-
-Please confirm your Gruham order:
-${lines}
-
-${order.remarks?.trim() ? `Order comments: ${order.remarks.trim()}\n\n` : ""}Final amount to pay: ${money(finalAmount)}
-
-Expected delivery: ${order.delivery_date}
-Delivery preference: ${delivery}${order.delivery_instructions ? `\nDelivery instructions: ${order.delivery_instructions}` : ""}
-
-Thank you!`;
-
-    const number = order.customer_phone.replace(/\D/g, "");
+    const message = `Hello ${order.customer_name},\n\nPlease confirm your Gruham order:\n${lines}\n\nFinal amount to pay: ${money(finalAmount)}\n\nExpected delivery: ${order.delivery_date}\nDelivery preference: ${delivery}${order.delivery_instructions ? `\nDelivery instructions: ${order.delivery_instructions}` : ""}\n\nThank you!`;
+    const number = order.customer_phone.replace(/\\D/g, "");
     return `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
   }
 
@@ -688,14 +672,14 @@ Thank you!`;
           animation: gruham-float 6s ease-in-out infinite alternate-reverse;
         }
         .gruham-loader-orbit {
-          position: absolute; inset: -12px; border-radius: 18px;
+          position: absolute; inset: -13px; border-radius: 50%;
           border: 2px solid rgba(201,35,50,.12);
           border-top-color: #c92332; border-right-color: #ed8a18;
           animation: gruham-spin 1.6s linear infinite;
         }
         .gruham-loader-orbit::after {
           content: ""; position: absolute; width: 8px; height: 8px; border-radius: 50%;
-          background: #ed8a18; top: 5px; right: 24px;
+          background: #ed8a18; top: 9px; right: 25px;
           box-shadow: 0 0 15px rgba(237,138,24,.7);
         }
         .gruham-loader-pulse { animation: gruham-pulse 2s ease-in-out infinite; }
@@ -711,14 +695,8 @@ Thank you!`;
         }
       `}</style>
       <div className="relative flex flex-col items-center text-center">
-        <div className="relative flex items-center justify-center w-[min(86vw,420px)] aspect-[1520/337] mb-12">
+        <div className="relative grid place-items-center w-12 h-12 mb-9">
           <div className="gruham-loader-orbit" />
-          <div className="absolute inset-0 rounded-2xl bg-white/80 shadow-[0_12px_40px_rgba(120,55,35,.12)]" />
-          <img
-            src="/gruham-logo.png"
-            alt="Gruham"
-            className="gruham-loader-pulse relative z-10 block w-full h-full object-contain p-2"
-          />
         </div>
         <div className="text-[11px] font-extrabold tracking-[.42em] uppercase text-[#c92332] mb-3">Made with love</div>
         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#49332c]">A little goodness is getting ready</h1>
@@ -917,11 +895,6 @@ Thank you!`;
         border-bottom-color: #55383d;
         box-shadow: 0 10px 30px rgba(0,0,0,.28);
       }
-      .night header button {
-        color: #ffb2a8 !important; background: rgba(255,255,255,.07) !important;
-        border-color: rgba(255,170,150,.18);
-      }
-      .night header button:hover { background: rgba(255,255,255,.13) !important; }
       .night nav button { color: #d9c9bf !important; }
       .night nav button:hover { background: rgba(229,238,233,.09) !important; }
       .night nav {
@@ -936,8 +909,27 @@ Thank you!`;
         header { padding-top: .9rem; padding-bottom: .9rem; }
         nav { box-shadow: 0 8px 24px rgba(90,48,30,.09); }
       }
-      header img { filter: drop-shadow(0 2px 1px rgba(90,48,30,.06)); transition: transform .25s ease, filter .25s ease; }
-      header img:hover { transform: scale(1.025); filter: drop-shadow(0 4px 4px rgba(90,48,30,.12)); }
+      .gruham-topbar {
+        background: linear-gradient(115deg, #fffaf3 0%, #fff2e2 48%, #fff8ef 100%);
+        border-bottom: 1px solid rgba(201,35,50,.12);
+        box-shadow: 0 5px 22px rgba(90,48,30,.075);
+      }
+      .gruham-brand-logo { filter: drop-shadow(0 2px 2px rgba(90,48,30,.08)); transition: transform .25s ease, filter .25s ease; }
+      .gruham-brand-logo:hover { transform: scale(1.025); filter: drop-shadow(0 4px 5px rgba(90,48,30,.15)); }
+      .gruham-dashboard-title {
+        color: #9f2631;
+        letter-spacing: -.035em;
+        text-shadow: 0 1px 0 rgba(255,255,255,.8);
+      }
+      .gruham-refresh-btn {
+        color: #a92332;
+        background: linear-gradient(145deg, #fff 0%, #ffead7 100%);
+        border: 1px solid rgba(201,35,50,.15);
+        box-shadow: 0 3px 10px rgba(90,48,30,.08);
+        transition: transform .2s ease, box-shadow .2s ease, background .2s ease;
+      }
+      .gruham-refresh-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 15px rgba(90,48,30,.13); background: #fff; }
+      .gruham-refresh-btn:active { transform: scale(.96); }
       nav {
         border: 1px solid rgba(201,35,50,.08);
         box-shadow: 0 5px 20px rgba(90,48,30,.055);
@@ -971,22 +963,23 @@ Thank you!`;
         *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
       }
     `}</style>
-    <header className="text-white px-4 md:px-7 py-4 flex items-center justify-between sticky top-0 z-20">
-      <div className="flex items-center gap-3">
-        <div className="flex flex-col">
-          <img src="/gruham-logo.png" alt="Gruham" className="h-12 md:h-14 w-auto max-w-[230px] object-contain object-left" />
-          <span className="text-[.62rem] font-bold tracking-[.24em] text-[#9e4938] ml-7">ORDER & DISPATCH</span>
-        </div>
+    <header className="gruham-topbar sticky top-0 z-40 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-3 sm:px-5 md:px-7 py-3 sm:py-4">
+      <div className="flex min-w-0 items-center justify-start">
+        <img src="/gruham-logo.png" alt="Gruham" className="gruham-brand-logo h-10 sm:h-12 md:h-14 w-auto max-w-full object-contain object-left" />
       </div>
-      <div className="flex items-center gap-2">
-        <button onClick={() => void loadAll()} className="p-2 rounded-xl" title="Refresh" aria-label="Refresh"><RefreshCw size={20} /></button>
+      <div className="min-w-0 text-center px-1 sm:px-3">
+        <h1 className="gruham-dashboard-title text-sm sm:text-lg md:text-2xl font-extrabold leading-tight whitespace-nowrap">Order &amp; Dispatch Dashboard</h1>
+        <p className="hidden sm:block text-[.62rem] md:text-xs font-semibold tracking-[.18em] text-[#9b5b43] uppercase mt-1">Gruham operations workspace</p>
+      </div>
+      <div className="flex justify-end">
+        <button onClick={() => void loadAll()} className="gruham-refresh-btn p-2.5 sm:p-3 rounded-xl" title="Refresh" aria-label="Refresh"><RefreshCw size={19} /></button>
       </div>
     </header>
     <div className="max-w-7xl mx-auto md:flex">
-      <aside className="sticky top-[88px] md:top-[100px] z-40 md:w-60 shrink-0 p-3 md:pt-6 md:self-start">
-        <nav className="bg-white/95 backdrop-blur-xl rounded-2xl p-2 flex md:flex-col gap-1 overflow-x-auto shadow-lg border border-[#f2dfcb]">
+      <aside className="sticky top-[80px] md:top-[100px] z-40 w-full min-w-0 md:w-60 shrink-0 p-2 sm:p-3 md:pt-6 md:self-start">
+        <nav className="w-full min-w-0 max-w-full bg-white/95 backdrop-blur-xl rounded-2xl p-2 flex flex-row flex-nowrap md:flex-col gap-1 overflow-x-auto overscroll-x-contain shadow-lg border border-[#f2dfcb] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {nav.map(([id, label, Icon]) => <button key={id} onClick={() => setTab(id)}
-            className={`flex items-center gap-3 text-left rounded-xl px-4 py-3 whitespace-nowrap font-semibold ${tab === id ? "bg-[#fde8e7] text-[#b92332]" : "text-[#634b43] hover:bg-[#fff0df]"}`}>
+            className={`shrink-0 flex items-center justify-center md:justify-start gap-2 md:gap-3 text-left rounded-xl px-3 sm:px-4 py-3 whitespace-nowrap font-semibold text-sm sm:text-base ${tab === id ? "bg-[#fde8e7] text-[#b92332]" : "text-[#634b43] hover:bg-[#fff0df]"}`}>
             <Icon size={21} />{label}</button>)}
         </nav>
       </aside>
@@ -1048,6 +1041,20 @@ Thank you!`;
             {deliveryPreference === "Delivery" && <label><span className="label">Delivery address (optional)</span><textarea className="field min-h-24" value={deliveryAddress} onChange={e => setDeliveryAddress(e.target.value)} placeholder="Enter delivery address if available" /></label>}
             <label><span className="label">Special delivery instructions</span><input className="field" value={deliveryInstructions} onChange={e => setDeliveryInstructions(e.target.value)} placeholder="Optional" /></label>
           </div>
+          {editingOrderId && (          <div className="card space-y-4">
+            <div className="flex justify-between items-center gap-3">
+              <h2 className="text-xl font-bold">Basket</h2>
+              <span className="muted text-sm">{cart.length} line item(s)</span>
+            </div>
+            {cart.map((item, i) => <div key={`${item.menu_item_id}-${i}`} className={`border rounded-xl p-3 grid grid-cols-1 sm:grid-cols-4 gap-3 items-end ${i % 2 === 0 ? "bg-[#fffdf9]" : "bg-[#f7eee5]"} transition-colors duration-150 hover:!bg-[#e5eee9]}`}>
+              <div><b>{item.name}</b><div className="muted text-sm">{item.pack_size}</div></div>
+              <label><span className="label">Quantity / packs</span><input className="field" type="number" min="1" step="1" value={item.pack_count} onChange={e => { const count = Math.max(0, Number(e.target.value)); const normalized = packQuantity(item.pack_size, count); patchCart(i, { pack_count: count, qty: normalized.qty }); }} /></label>
+              <label><span className="label">Price per pack / custom price (₹)</span><input className="field" type="number" min="0" step="0.01" value={item.price} onChange={e => patchCart(i, { price: Number(e.target.value) })} /></label>
+              <div className="flex items-center justify-between gap-2"><b>{money(item.pack_count * item.price)}</b><button className="text-[#b92332] font-bold" onClick={() => setCart(old => old.filter((_, n) => n !== i))}>Remove</button></div>
+              <label className="sm:col-span-4"><span className="label">Customisation / item instructions</span><input className="field" value={item.remarks} onChange={e => patchCart(i, { remarks: e.target.value })} /></label>
+            </div>)}
+            {!cart.length && <p className="muted">Choose one or more products above.</p>}
+          </div>)}
           <div className="card space-y-4"><div className="flex justify-between items-center"><h2 className="text-xl font-bold">Select products</h2><span className="muted text-sm">{cart.length} line item(s)</span></div>
             <p className="muted text-sm">Tap a pack-size button to add one pack. You can change the quantity in the order list below. Use Custom for a different quantity and enter its price.</p>
             <div className="relative">
@@ -1086,6 +1093,13 @@ Thank you!`;
                 </div>}
               </div>) : <p className="muted text-center py-6">No products found for “{productSearch}”. Try another name.</p>}
             </div>
+
+          </div>
+          {!editingOrderId && (          <div className="card space-y-4">
+            <div className="flex justify-between items-center gap-3">
+              <h2 className="text-xl font-bold">Basket</h2>
+              <span className="muted text-sm">{cart.length} line item(s)</span>
+            </div>
             {cart.map((item, i) => <div key={`${item.menu_item_id}-${i}`} className={`border rounded-xl p-3 grid grid-cols-1 sm:grid-cols-4 gap-3 items-end ${i % 2 === 0 ? "bg-[#fffdf9]" : "bg-[#f7eee5]"} transition-colors duration-150 hover:!bg-[#e5eee9]}`}>
               <div><b>{item.name}</b><div className="muted text-sm">{item.pack_size}</div></div>
               <label><span className="label">Quantity / packs</span><input className="field" type="number" min="1" step="1" value={item.pack_count} onChange={e => { const count = Math.max(0, Number(e.target.value)); const normalized = packQuantity(item.pack_size, count); patchCart(i, { pack_count: count, qty: normalized.qty }); }} /></label>
@@ -1094,7 +1108,7 @@ Thank you!`;
               <label className="sm:col-span-4"><span className="label">Customisation / item instructions</span><input className="field" value={item.remarks} onChange={e => patchCart(i, { remarks: e.target.value })} /></label>
             </div>)}
             {!cart.length && <p className="muted">Choose one or more products above.</p>}
-          </div>
+          </div>)}
           <div className="card space-y-3"><label><span className="label">Additional order remarks</span><textarea className="field min-h-20" value={remarks} onChange={e => setRemarks(e.target.value)} /></label>
           </div>
         </>}
@@ -1154,11 +1168,17 @@ Thank you!`;
                   .filter(item => item.item_name === p.name)
                   .map(item => ({ order, item })));
                 const expanded = !!expandedProduction[p.name];
-                return <div key={p.name} className={`border rounded-xl overflow-hidden ${productIndex % 2 === 0 ? "bg-[#fffaf4]" : "bg-[#f8eee3]"} transition-colors duration-150 hover:!bg-[#e5eee9]}`}>
+                const productDone = productOrders.length > 0 && productOrders.every(({ item }) =>
+                  Number(item.prepared_quantity || 0) >= Number(item.quantity || 0)
+                );
+                return <div key={p.name} className={`border rounded-xl overflow-hidden ${productDone ? "border-[#b8d8c5] bg-[#f0f8f2]" : productIndex % 2 === 0 ? "bg-[#fffaf4]" : "bg-[#f8eee3]"} transition-colors duration-150 hover:!bg-[#e5eee9]`}>
                   <button type="button" onClick={() => setExpandedProduction(old => ({ ...old, [p.name]: !old[p.name] }))}
                     className="w-full text-left p-4 sm:p-5 hover:bg-[#e5eee9] flex items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <div className="font-bold text-lg sm:text-xl">{p.name}</div>
+                      <div className="flex flex-wrap items-center gap-2 font-bold text-lg sm:text-xl">
+                        <span>{p.name}</span>
+                        {productDone && <span className="inline-flex items-center gap-1 rounded-full bg-[#dcefe2] px-3 py-1 text-xs sm:text-sm font-bold text-[#27613b]"><Check size={14} />Completed</span>}
+                      </div>
                       <div className="text-base sm:text-lg muted mt-2 leading-relaxed">Pack breakup: {Array.from(p.packs.entries()).map(([size, count]) => `${size} × ${count}`).join(" · ")}</div>
                       <div className="text-base sm:text-lg muted mt-2">Prepared: {quantityLabel(p.prepared, p.unit)} · Remaining: {quantityLabel(Math.max(0, p.total - p.prepared), p.unit)}</div>
                     </div>
@@ -1194,53 +1214,96 @@ Thank you!`;
           </>}
 
           {dailyPlanSection === "customer" && <div className="space-y-3">
-            <div><h2 className="text-xl font-bold">Customer-wise Plan</h2><p className="muted text-sm">Showing all customer orders with delivery dates from {normalizedProductionStart} to {normalizedProductionEnd}. Update preparation progress item by item.</p></div>
-            {productionOrders.length ? productionOrders.map((order, orderIndex) => {
-              const orderItems = [...(order.order_items || [])].sort((a, b) =>
-                a.item_name.localeCompare(b.item_name, undefined, { sensitivity: "base" })
-              );
-              const allItemsDone = orderItems.length > 0 && orderItems.every(item => Number(item.prepared_quantity) >= Number(item.quantity));
-              return <div className={`card space-y-3 ${orderIndex % 2 === 0 ? "bg-[#fffdf9]" : "bg-[#f7eee5]"} transition-colors duration-150 hover:!bg-[#e5eee9]`} key={order.id}>
-                <div className="flex flex-wrap justify-between items-center gap-2">
-                  <div>
-                    <h3 className="font-bold text-lg">{order.customer_name}</h3>
-                    <div className="muted text-sm">{order.order_number} · {order.customer_phone}</div>
-                    <div className="text-sm font-semibold text-[#b92332] mt-1">{order.delivery_preference === "VFast Delivery" ? "Delivery" : order.delivery_preference}</div>
-                  </div>
-                  <button type="button" className={`btn ${allItemsDone ? "btn-secondary" : "btn-primary"} text-sm flex items-center gap-2`}
-                    onClick={() => void (allItemsDone ? undoOrderItemsDone(order) : markOrderItemsDone(order))} disabled={!orderItems.length}>
-                    {allItemsDone ? <><RefreshCw size={16} />Unmark all as completed</> : <><Check size={16} />Mark all done</>}
-                  </button>
-                </div>
-                {orderItems.map((item, itemIndex) => {
-                  const itemDone = Number(item.prepared_quantity) >= Number(item.quantity);
-                  return <div key={item.id} className={`border-t pt-3 p-3 rounded-lg space-y-2 ${itemIndex % 2 === 0 ? "bg-[#fffaf4]" : "bg-[#f7eee5]"} transition-colors duration-150 hover:!bg-[#e5eee9]}`}>
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="font-semibold">{item.item_name}</div>
-                        <div className="text-sm muted">Ordered: {quantityLabel(Number(item.quantity), item.unit)}</div>
-                        {item.remarks?.trim() && <div className="text-sm muted mt-1"><span className="font-semibold">Special remarks:</span> {item.remarks}</div>}
+            <div><h2 className="text-xl font-bold">Customer-wise Plan</h2><p className="muted text-sm">Select a customer to view their orders and preparation progress for {normalizedProductionStart} to {normalizedProductionEnd}.</p></div>
+            {productionOrders.length ? (() => {
+              const customerGroups = Array.from(
+                productionOrders.reduce((groups, order) => {
+                  // Keep each customer's orders for different delivery dates in separate cards.
+                  const customerKey = order.customer_id || order.customer_name.trim().toLowerCase();
+                  const key = `${customerKey}::${order.delivery_date}`;
+                  const existing = groups.get(key) || [];
+                  existing.push(order);
+                  groups.set(key, existing);
+                  return groups;
+                }, new Map<string, Order[]>()).entries()
+              ).sort((a, b) => a[1][0].customer_name.localeCompare(b[1][0].customer_name, undefined, { sensitivity: "base" }));
+
+              return customerGroups.map(([customerKey, customerOrders], customerIndex) => {
+                const expanded = !!expandedCustomers[customerKey];
+                const deliveryDate = customerOrders[0].delivery_date;
+                const allCustomerDateOrdersCompleted = customerOrders.length > 0 && customerOrders.every(order =>
+                  (order.order_items || []).length > 0 &&
+                  (order.order_items || []).every(item => Number(item.prepared_quantity || 0) >= Number(item.quantity || 0))
+                );
+                return <div key={customerKey} className={`card overflow-hidden p-0 ${allCustomerDateOrdersCompleted ? "border border-[#b8d8c5] bg-[#f0f8f2]" : customerIndex % 2 === 0 ? "bg-[#fffdf9]" : "bg-[#f7eee5]"}`}>
+                  <button type="button" onClick={() => setExpandedCustomers(old => ({ ...old, [customerKey]: !old[customerKey] }))}
+                    aria-expanded={expanded}
+                    className="w-full flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5 text-left hover:bg-[#e5eee9] transition-colors">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-bold text-lg sm:text-xl">{customerOrders[0].customer_name}</span>
+                        {allCustomerDateOrdersCompleted && <span className="inline-flex items-center gap-1 rounded-full bg-[#dcefe2] px-3 py-1 text-xs sm:text-sm font-bold text-[#27613b]"><Check size={14} />Orders completed</span>}
                       </div>
-                      <button type="button" className={`btn ${itemDone ? "btn-secondary" : "btn-primary"} text-sm flex items-center gap-1`}
-                        onClick={() => void (itemDone ? undoItemDone(item) : markItemDone(item))}>
-                        {itemDone ? <><RefreshCw size={15} />Unmark as completed</> : <><Check size={15} />Mark done</>}
-                      </button>
+                      <div className="muted text-sm mt-1">{customerOrders[0].customer_phone} · {customerOrders.length} order{customerOrders.length === 1 ? "" : "s"}</div>
+                      <div className="text-sm mt-1"><span className="font-semibold">Delivery date:</span> {deliveryDate}</div>
+                      {!allCustomerDateOrdersCompleted && <div className="text-xs muted mt-1">Preparation in progress</div>}
                     </div>
-                    <div className="grid sm:grid-cols-[minmax(0,1fr)_auto] gap-2 items-end">
-                      <label><span className="label">Prepared {item.unit === "kg" ? "(grams)" : `(${item.unit})`}</span>
-                        <input className="field" type="number" min="0" max={item.unit === "kg" ? Number(item.quantity) * 1000 : item.quantity}
-                          value={item.unit === "kg" ? Math.round(Number(item.prepared_quantity) * 1000) : item.prepared_quantity}
-                          onChange={e => void setPrepared(item, item.unit === "kg" ? Number(e.target.value) / 1000 : Number(e.target.value))} />
-                      </label>
-                      <div className="text-sm font-bold pb-3">Remaining: {quantityLabel(Math.max(0, Number(item.quantity) - Number(item.prepared_quantity)), item.unit)}</div>
+                    <div className="flex items-center gap-2 font-semibold text-[#b92332]">
+                      {expanded ? "Hide orders" : "View orders"}
+                      {expanded ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
                     </div>
-                  </div>;
-                })}
-                {order.remarks?.trim() && <div className="rounded-lg bg-[#fff4e5] p-3 text-sm"><span className="font-bold">Order remarks:</span> {order.remarks}</div>}
-                {order.delivery_instructions?.trim() && <div className="text-sm muted"><span className="font-semibold">Delivery instructions:</span> {order.delivery_instructions}</div>}
-                {order.delivery_address?.trim() && <div className="text-sm muted"><span className="font-semibold">Address:</span> {order.delivery_address}</div>}
-              </div>;
-            }) : <div className="card muted text-center py-8">No customer orders for this date.</div>}
+                  </button>
+                  {expanded && <div className="border-t border-[#ead8c8] p-3 sm:p-4 space-y-4">
+                    {customerOrders.sort((a, b) => a.delivery_date.localeCompare(b.delivery_date)).map(order => {
+                      const orderItems = [...(order.order_items || [])].sort((a, b) =>
+                        a.item_name.localeCompare(b.item_name, undefined, { sensitivity: "base" })
+                      );
+                      const allItemsDone = orderItems.length > 0 && orderItems.every(item => Number(item.prepared_quantity) >= Number(item.quantity));
+                      return <div className="rounded-xl border border-[#ead8c8] bg-white/80 p-3 sm:p-4 space-y-3" key={order.id}>
+                        <div className="flex flex-wrap justify-between items-center gap-2">
+                          <div>
+                            <h3 className="font-bold text-base sm:text-lg">{order.order_number}</h3>
+                            <div className="text-sm font-semibold text-[#b92332] mt-1">Delivery date: {order.delivery_date}</div>
+                            <div className="text-sm muted">{order.delivery_preference === "VFast Delivery" ? "Delivery" : order.delivery_preference}</div>
+                          </div>
+                          <button type="button" className={`btn ${allItemsDone ? "btn-secondary" : "btn-primary"} text-sm flex items-center gap-2`}
+                            onClick={() => void (allItemsDone ? undoOrderItemsDone(order) : markOrderItemsDone(order))} disabled={!orderItems.length}>
+                            {allItemsDone ? <><RefreshCw size={16} />Unmark all as completed</> : <><Check size={16} />Mark all done</>}
+                          </button>
+                        </div>
+                        {orderItems.map((item, itemIndex) => {
+                          const itemDone = Number(item.prepared_quantity) >= Number(item.quantity);
+                          return <div key={item.id} className={`border-t pt-3 p-3 rounded-lg space-y-2 ${itemIndex % 2 === 0 ? "bg-[#fffaf4]" : "bg-[#f7eee5]"} transition-colors duration-150 hover:!bg-[#e5eee9]`}>
+                            <div className="flex flex-wrap items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                <div className="font-semibold">{item.item_name}</div>
+                                <div className="text-sm muted">Ordered: {quantityLabel(Number(item.quantity), item.unit)}</div>
+                                {item.remarks?.trim() && <div className="text-sm muted mt-1"><span className="font-semibold">Special remarks:</span> {item.remarks}</div>}
+                              </div>
+                              <button type="button" className={`btn ${itemDone ? "btn-secondary" : "btn-primary"} text-sm flex items-center gap-1`}
+                                onClick={() => void (itemDone ? undoItemDone(item) : markItemDone(item))}>
+                                {itemDone ? <><RefreshCw size={15} />Unmark as completed</> : <><Check size={15} />Mark done</>}
+                              </button>
+                            </div>
+                            <div className="grid sm:grid-cols-[minmax(0,1fr)_auto] gap-2 items-end">
+                              <label><span className="label">Prepared {item.unit === "kg" ? "(grams)" : `(${item.unit})`}</span>
+                                <input className="field" type="number" min="0" max={item.unit === "kg" ? Number(item.quantity) * 1000 : item.quantity}
+                                  value={item.unit === "kg" ? Math.round(Number(item.prepared_quantity) * 1000) : item.prepared_quantity}
+                                  onChange={e => void setPrepared(item, item.unit === "kg" ? Number(e.target.value) / 1000 : Number(e.target.value))} />
+                              </label>
+                              <div className="text-sm font-bold pb-3">Remaining: {quantityLabel(Math.max(0, Number(item.quantity) - Number(item.prepared_quantity)), item.unit)}</div>
+                            </div>
+                          </div>;
+                        })}
+                        {order.remarks?.trim() && <div className="rounded-lg bg-[#fff4e5] p-3 text-sm"><span className="font-bold">Order remarks:</span> {order.remarks}</div>}
+                        {order.delivery_instructions?.trim() && <div className="text-sm muted"><span className="font-semibold">Delivery instructions:</span> {order.delivery_instructions}</div>}
+                        {order.delivery_address?.trim() && <div className="text-sm muted"><span className="font-semibold">Address:</span> {order.delivery_address}</div>}
+                      </div>;
+                    })}
+                  </div>}
+                </div>;
+              });
+            })() : <div className="card muted text-center py-8">No customer orders for this date range.</div>}
           </div>}
         </>}
 
