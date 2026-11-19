@@ -1026,13 +1026,19 @@ export default function Home() {
                 <div className="flex justify-between gap-2"><div><div className="font-bold text-lg">{o.customer_name}</div><div className="muted text-sm">{o.customer_phone}</div><div className="text-xs muted">{o.order_number} · Received {new Date(o.created_at).toLocaleString("en-IN")}</div></div><div className="font-bold">{money(o.total_amount)}</div></div>
                 <div className="text-sm space-y-1">{(o.order_items || []).map((i, itemIndex) => <div key={i.id} className={`flex justify-between gap-2 rounded-md px-2 py-1 ${itemIndex % 2 === 0 ? "bg-[#fffaf4]" : "bg-[#f7eee5]"} transition-colors duration-150 hover:!bg-[#e5eee9]}`}><span>{i.item_name} ({i.pack_size || i.unit})</span><b>× {i.pack_count || 1}</b></div>)}</div>
                 <div className="rounded-xl bg-gray-50 p-3 text-sm space-y-1">
-                  <div className="font-semibold flex items-center gap-2">{o.delivery_preference === "VFast Delivery" || o.delivery_preference === "Delivery" ? <Truck size={16} /> : <ShoppingBag size={16} />}{o.delivery_preference === "VFast Delivery" ? "Delivery" : o.delivery_preference}</div>
-                  {o.delivery_preference === "Delivery" && <div>{o.delivery_address}</div>}
-                  {o.delivery_instructions && <div>Delivery instructions: {o.delivery_instructions}</div>}
-                  <div>Delivery date: <b>{o.delivery_date}</b></div>
-                  {o.remarks && <div>Remarks: {o.remarks}</div>}
-                  {(o.order_items || []).some(i => i.remarks) && (o.order_items || []).filter(i => i.remarks).map(i => <div key={i.id}>{i.item_name}: {i.remarks}</div>)}
-                </div>
+  <div className="font-semibold flex items-center gap-2">
+    {o.delivery_preference === "Delivery" ? <Truck size={16} /> : <ShoppingBag size={16} />}
+    {o.delivery_preference}
+  </div>
+  {o.delivery_preference === "Delivery" && <div>{o.delivery_address}</div>}
+  {o.delivery_instructions && <div>Delivery instructions: {o.delivery_instructions}</div>}
+  <div>Delivery date: <b>{o.delivery_date}</b></div>
+  {o.remarks && <div>Remarks: {o.remarks}</div>}
+  {(o.order_items || []).some(i => i.remarks) &&
+    (o.order_items || []).filter(i => i.remarks).map(i => (
+      <div key={i.id}>{i.item_name}: {i.remarks}</div>
+    ))}
+</div>
                 <div className="flex flex-wrap gap-2"><button onClick={() => whatsapp(o)} className="btn btn-secondary flex items-center gap-2 text-sm"><MessageCircle size={18} /> WhatsApp confirmation</button>
                   <button onClick={() => startEditOrder(o)} className="btn btn-secondary flex items-center gap-2 text-sm"><Pencil size={16} /> Edit</button>
                   <button onClick={() => void deleteOrder(o)} className="btn btn-secondary text-[#b92332] flex items-center gap-2 text-sm"><Trash2 size={16} /> Delete</button>
@@ -1286,7 +1292,7 @@ export default function Home() {
                           <div>
                             <h3 className="font-bold text-base sm:text-lg">{order.order_number}</h3>
                             <div className="text-sm font-semibold text-[#b92332] mt-1">Delivery date: {order.delivery_date}</div>
-                            <div className="text-sm muted">{order.delivery_preference === "VFast Delivery" ? "Delivery" : order.delivery_preference}</div>
+                            <div className="text-sm muted">{order.delivery_preference}</div>
                           </div>
                           <button type="button" className={`btn ${allItemsDone ? "btn-secondary" : "btn-primary"} text-sm flex items-center gap-2`}
                             onClick={() => void (allItemsDone ? undoOrderItemsDone(order) : markOrderItemsDone(order))} disabled={!orderItems.length}>
