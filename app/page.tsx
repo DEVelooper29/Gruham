@@ -12,7 +12,7 @@ type MenuItem = {
 };
 type Customer = { id: string; name: string; phone: string; address?: string | null };
 type OrderItem = {
-  id: string; order_id: string; menu_item_id: string | null; item_name: string;
+  id: string; order_id?: string; menu_item_id: string | null; item_name: string;
   quantity: number; prepared_quantity: number; unit: string;
   unit_price: number; remarks: string; pack_size: string; pack_count: number;
 };
