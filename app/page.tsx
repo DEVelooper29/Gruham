@@ -12,7 +12,7 @@ type MenuItem = {
 };
 type Customer = { id: string; name: string; phone: string; address?: string | null };
 type OrderItem = {
-  id: string; menu_item_id: string | null; item_name: string;
+  id: string; order_id: string; menu_item_id: string | null; item_name: string;
   quantity: number; prepared_quantity: number; unit: string;
   unit_price: number; remarks: string; pack_size: string; pack_count: number;
 };
@@ -230,6 +230,8 @@ export default function Home() {
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState("");
   const [deliveryDate, setDeliveryDate] = useState(today());
+  const [ordersStartDate, setOrdersStartDate] = useState(today());
+  const [ordersEndDate, setOrdersEndDate] = useState(today());
   const [productionStartDate, setProductionStartDate] = useState(today());
   const [productionEndDate, setProductionEndDate] = useState(today());
   const [dailyPlanSection, setDailyPlanSection] = useState<"production" | "customer">("production");
@@ -369,7 +371,9 @@ export default function Home() {
     setCart(old => old.map((x, i) => i === index ? { ...x, ...patch } : x));
   }
   const total = cart.reduce((sum, x) => sum + x.pack_count * x.price, 0);
-  const visibleOrders = orders.filter(o => o.delivery_date === deliveryDate);
+  const normalizedOrdersStart = ordersStartDate <= ordersEndDate ? ordersStartDate : ordersEndDate;
+  const normalizedOrdersEnd = ordersStartDate <= ordersEndDate ? ordersEndDate : ordersStartDate;
+  const visibleOrders = orders.filter(o => o.delivery_date >= normalizedOrdersStart && o.delivery_date <= normalizedOrdersEnd);
   const normalizedProductionStart = productionStartDate <= productionEndDate ? productionStartDate : productionEndDate;
   const normalizedProductionEnd = productionStartDate <= productionEndDate ? productionEndDate : productionStartDate;
   const productionOrders = orders.filter(o => o.delivery_date >= normalizedProductionStart && o.delivery_date <= normalizedProductionEnd);
@@ -626,16 +630,19 @@ export default function Home() {
   }
 
   function whatsappUrl(order: Order) {
-    const lines = (order.order_items || []).map(i =>
-      `• ${i.item_name} — ${i.pack_size || quantityLabel(Number(i.quantity), i.unit)} × ${i.pack_count || 1}`
-    ).join("\n");
-    const delivery = order.delivery_preference === "Delivery"
-      ? `VFast Delivery\nAddress: ${order.delivery_address}`
-      : "Self Pickup";
+    const lines = (order.order_items || []).map(i => {
+      const productLine = `• ${i.item_name} — ${i.pack_size || quantityLabel(Number(i.quantity), i.unit)} × ${i.pack_count || 1}`;
+      return i.remarks?.trim()
+        ? `${productLine}\n\nSpecial request: ${i.remarks.trim()}`
+        : productLine;
+    }).join("\n\n");
     const finalAmount = Number(order.total_amount) || (order.order_items || []).reduce(
       (sum, item) => sum + Number(item.unit_price) * Number(item.pack_count || 1), 0
     );
-    const message = `Hello ${order.customer_name},\n\nPlease confirm your Gruham order:\n${lines}\n\nFinal amount to pay: ${money(finalAmount)}\n\nExpected delivery: ${order.delivery_date}\nDelivery preference: ${delivery}${order.delivery_instructions ? `\nDelivery instructions: ${order.delivery_instructions}` : ""}\n\nThank you!`;
+    const comments = [order.remarks?.trim(), order.delivery_instructions?.trim()]
+      .filter(Boolean)
+      .join("\n");
+    const message = `Hello ${order.customer_name},\n\nPlease confirm your Gruham order:\n\n${lines}${comments ? `\n\nOrder comments: ${comments}` : ""}\n\nFinal amount to pay: ${money(finalAmount)}\n\nExpected delivery: ${order.delivery_date}\n\nThank you!`;
     const number = order.customer_phone.replace(/\\D/g, "");
     return `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
   }
@@ -989,13 +996,28 @@ export default function Home() {
         {tab === "board" && <>
           <div className="flex flex-wrap justify-between items-center gap-3"><div><h1 className="text-2xl md:text-3xl font-bold">Orders</h1><p className="muted">Customer-wise order cards and dispatch status.</p></div>
             <div className="flex gap-2"><button className="btn btn-primary flex gap-2 items-center" onClick={() => { resetOrderForm(); setTab("new"); }}><Plus /> New Order</button></div></div>
-          <div className="max-w-sm">
-            <span className="label">Delivery date</span>
-            <div className="flex items-center gap-2">
-              <button type="button" className="btn btn-secondary p-2.5" aria-label="Previous day" title="Previous day" onClick={() => setDeliveryDate(d => shiftDate(d, -1))}><ChevronLeft size={20} /></button>
-              <input className="field flex-1 min-w-0" type="date" value={deliveryDate} onChange={e => setDeliveryDate(e.target.value)} />
-              <button type="button" className="btn btn-secondary p-2.5" aria-label="Next day" title="Next day" onClick={() => setDeliveryDate(d => shiftDate(d, 1))}><ChevronRight size={20} /></button>
+          <div className="card space-y-3">
+            <div>
+              <h2 className="text-lg font-bold">Order date range</h2>
+              <p className="muted text-sm">Choose a start and end date to view orders scheduled for delivery within that period.</p>
             </div>
+            <div className="grid sm:grid-cols-2 gap-3">
+              <label>
+                <span className="label">From date</span>
+                <input className="field w-full" type="date" value={ordersStartDate}
+                  onChange={e => setOrdersStartDate(e.target.value)} />
+              </label>
+              <label>
+                <span className="label">To date</span>
+                <input className="field w-full" type="date" value={ordersEndDate}
+                  onChange={e => setOrdersEndDate(e.target.value)} />
+              </label>
+            </div>
+            <div className="rounded-xl bg-[#fff8ef] border border-[#f0dfd0] p-3">
+              <div className="muted text-sm">Orders in selected range</div>
+              <div className="text-2xl font-bold">{visibleOrders.length}</div>
+            </div>
+            {ordersStartDate > ordersEndDate && <p className="text-sm text-[#9b4b2f]">The dates were entered in reverse order, so the range has been automatically corrected.</p>}
           </div>
           <div className="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-3">
             {stages.map(stage => <div key={stage} className="bg-[#edf0eb] rounded-2xl p-3 min-h-40">
@@ -1018,7 +1040,7 @@ export default function Home() {
               </article>)}</div>
             </div>)}
           </div>
-          {visibleOrders.length === 0 && <div className="card muted">No orders for this delivery date.</div>}
+          {visibleOrders.length === 0 && <div className="card muted">No orders for the selected date range.</div>}
         </>}
 
         {tab === "new" && <>
