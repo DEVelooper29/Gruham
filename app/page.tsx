@@ -652,11 +652,23 @@ export default function Home() {
 
   function whatsappUrl(order: Order) {
     const lines = (order.order_items || []).map(i => {
-      const rawPackSize = i.pack_size || quantityLabel(Number(i.quantity), i.unit);
-      const packSize = rawPackSize.replace(/^(\s*\d+(?:\.\d+)?\s*)piece$/i, (match, quantity: string) =>
-        `${quantity.trim()}${Number(quantity) === 1 ? " piece" : " pieces"}`
-      );
-      const productLine = `• ${i.item_name} — ${packSize} × ${i.pack_count || 1}`;
+      const packCount = Number(i.pack_count || 1);
+      const unitPrice = Number(i.unit_price) || 0;
+      const lineTotal = unitPrice * packCount;
+      const rawPackSize = (i.pack_size || "").trim();
+      const isSizedPack = /\d/.test(rawPackSize);
+      const quantity = Number(i.quantity) || 0;
+      const unit = (i.unit || "").trim().toLowerCase();
+
+      // Sized products are sold by pack; base-unit products should show their
+      // actual ordered quantity (e.g. "1 kg", "200 pieces"), not "kg × 1".
+      const quantityText = isSizedPack
+        ? `${packCount} × ${rawPackSize}`
+        : unit === "piece"
+          ? `${quantity} ${quantity === 1 ? "piece" : "pieces"}`
+          : quantityLabel(quantity, unit);
+
+      const productLine = `• ${i.item_name} — ${quantityText} × ${money(unitPrice)} = ${money(lineTotal)}`;
       return i.remarks?.trim()
         ? `${productLine}\n\nSpecial request: ${i.remarks.trim()}`
         : productLine;
