@@ -42,14 +42,30 @@ const kgFromPack = (pack: string, count: number) => {
   return pack.toLowerCase().includes("kg") ? amount * count : (amount / 1000) * count;
 };
 const packQuantity = (pack: string, count: number) => {
-  const lower = pack.toLowerCase().trim();
-  const amountMatch = pack.match(/[\d.]+/);
+  const amountMatch = pack.match(/\d+(?:\.\d+)?/);
   const amount = amountMatch ? Number(amountMatch[0]) : 1;
-  if (/kg/.test(lower)) return { qty: amount * count, unit: "kg" };
-  if (/grams?/.test(lower)) return { qty: (amount * count) / 1000, unit: "kg" };
-  if (lower === "g" || /\d+(?:\.\d+)?\s*g(?:\s|$)/.test(lower)) return { qty: (amount * count) / 1000, unit: "kg" };
-  if (/pcs?|pieces?/.test(lower)) return { qty: amount * count, unit: "piece" };
-  return { qty: amount * count, unit: pack.replace(/[\d.]+/g, "").trim() || "pack" };
+  const unitText = pack.replace(/\d+(?:\.\d+)?/g, "").trim().toLowerCase();
+
+  // Match complete unit names, not arbitrary substrings.
+  if (/^(kg|kgs|kilograms?)(?:\s|$)/.test(unitText)) {
+    return { qty: amount * count, unit: "kg" };
+  }
+  if (/^(g|grams?)(?:\s|$)/.test(unitText)) {
+    return { qty: (amount * count) / 1000, unit: "kg" };
+  }
+  if (/^(pcs?|pieces?)(?:\s|$)/.test(unitText)) {
+    return { qty: amount * count, unit: "piece" };
+  }
+  if (/^dozens?(?:\s|$)/.test(unitText)) {
+    return { qty: amount * count, unit: "dozen" };
+  }
+  if (/^boxes?(?:\s|$)/.test(unitText)) {
+    return { qty: amount * count, unit: "box" };
+  }
+  if (/^lit(?:re|er)s?(?:\s|$)/.test(unitText)) {
+    return { qty: amount * count, unit: "litre" };
+  }
+  return { qty: amount * count, unit: unitText || "pack" };
 };
 const quantityLabel = (qty: number, unit: string) =>
   unit === "kg" ? (qty < 1 ? `${Math.round(qty * 1000)} g` : `${Number(qty.toFixed(3))} kg`) : `${qty} ${unit}`;
