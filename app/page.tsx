@@ -45,11 +45,7 @@ const packQuantity = (pack: string, count: number) => {
   const lower = pack.toLowerCase();
   const amount = Number(pack.match(/[\d.]+/)?.[0] || 0);
   if (lower.includes("kg") || lower.includes("g")) return { qty: kgFromPack(pack, count), unit: "kg" };
-  if (lower.includes("pcs") || lower.includes("piece")) {
-    // A plain unit such as "piece" means one item per selected pack.
-    // Only use the parsed amount when the unit explicitly includes a number (e.g. "6 pieces").
-    return { qty: (amount || 1) * count, unit: "piece" };
-  }
+  if (lower.includes("pcs") || lower.includes("piece")) return { qty: (amount || 1) * count, unit: "piece" };
   return { qty: count, unit: pack.replace(/[\d.]+/g, "").trim() || "pack" };
 };
 const quantityLabel = (qty: number, unit: string) =>
@@ -374,9 +370,7 @@ export default function Home() {
   function patchCart(index: number, patch: Partial<CartItem>) {
     setCart(old => old.map((x, i) => i === index ? { ...x, ...patch } : x));
   }
-  // Keep the cart total, saved order total, and WhatsApp total aligned.
-  // Quantity is stored in the product's unit; billing is per selected pack.
-  const total = cart.reduce((sum, x) => sum + Number(x.pack_count) * Number(x.price), 0);
+  const total = cart.reduce((sum, x) => sum + x.pack_count * x.price, 0);
   const normalizedOrdersStart = ordersStartDate <= ordersEndDate ? ordersStartDate : ordersEndDate;
   const normalizedOrdersEnd = ordersStartDate <= ordersEndDate ? ordersEndDate : ordersStartDate;
   const visibleOrders = orders.filter(o => o.delivery_date >= normalizedOrdersStart && o.delivery_date <= normalizedOrdersEnd);
@@ -446,19 +440,8 @@ export default function Home() {
     if (deliveryPreference === "Delivery" && !deliveryAddress.trim()) {
       setNotice("Enter the complete delivery address for VFast delivery."); return;
     }
-    // Validate the actual values persisted for each line item. Use finite-number
-    // checks as well as range checks so NaN/Infinity cannot bypass validation.
-    const invalidCartItem = cart.find(x =>
-      !Number.isFinite(Number(x.pack_count)) ||
-      !Number.isFinite(Number(x.qty)) ||
-      !Number.isFinite(Number(x.price)) ||
-      Number(x.pack_count) <= 0 ||
-      Number(x.qty) <= 0 ||
-      Number(x.price) < 0
-    );
-    if (invalidCartItem) {
-      setNotice(`Please enter a valid quantity and price for ${invalidCartItem.name}.`);
-      return;
+    if (cart.some(x => x.pack_count <= 0 || x.qty <= 0 || x.price < 0)) {
+      setNotice("Please enter valid quantities and prices."); return;
     }
     let cid = customerId;
     if (!cid) {
@@ -591,12 +574,11 @@ export default function Home() {
     else { await syncOrderPreparationStatus(order.id); await loadAll(); setNotice(`Completed items in ${order.order_number} have been undone. Prepared quantities reset to 0.`); }
   }
   async function addMenu() {
-    const price = Number(newMenuPrice);
-    if (!newMenuName.trim() || newMenuPrice.trim() === "" || !Number.isFinite(price) || price < 0) {
+    if (!newMenuName.trim() || newMenuPrice === "" || Number(newMenuPrice) < 0) {
       setNotice("Enter a product name and valid price."); return;
     }
     const { error } = await supabase.from("menu_items").insert({
-      name: newMenuName.trim(), price, unit: newMenuUnit,
+      name: newMenuName.trim(), price: Number(newMenuPrice), unit: newMenuUnit,
       active: true,
     });
     if (error) setNotice(error.message);
