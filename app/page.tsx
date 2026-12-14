@@ -47,7 +47,7 @@ const packQuantity = (pack: string, count: number) => {
   const amount = amountMatch ? Number(amountMatch[0]) : 1;
   if (/kg/.test(lower)) return { qty: amount * count, unit: "kg" };
   if (/grams?/.test(lower)) return { qty: (amount * count) / 1000, unit: "kg" };
-  if (/(^|\\s)g(\\s|$)/.test(lower)) return { qty: (amount * count) / 1000, unit: "kg" };
+  if (lower === "g" || /\\d+(?:\\.\\d+)?\\s*g(?:\\s|$)/.test(lower)) return { qty: (amount * count) / 1000, unit: "kg" };
   if (/pcs?|pieces?/.test(lower)) return { qty: amount * count, unit: "piece" };
   return { qty: amount * count, unit: pack.replace(/[\\d.]+/g, "").trim() || "pack" };
 };
