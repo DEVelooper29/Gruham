@@ -641,7 +641,17 @@ export default function Home() {
 
   function whatsappUrl(order: Order) {
     const lines = (order.order_items || []).map(i => {
-      const productLine = `• ${i.item_name} — ${i.pack_size || quantityLabel(Number(i.quantity), i.unit)} × ${i.pack_count || 1}`;
+      const packCount = Number(i.pack_count || 1);
+      const packSize = i.pack_size || quantityLabel(Number(i.quantity), i.unit);
+      const unitPrice = Number(i.unit_price);
+      const lineTotal = unitPrice * packCount;
+      const hasPackSizeAmount = /[\d.]+/.test(packSize);
+      const quantityText = hasPackSizeAmount
+        ? `${packCount > 1 ? `${packCount} × ` : ""}${packSize}`
+        : i.unit === "piece"
+          ? String(Number(i.quantity)) + " " + (Number(i.quantity) === 1 ? "piece" : "pieces")
+          : quantityLabel(Number(i.quantity), i.unit);
+      const productLine = `• ${i.item_name} — ${quantityText} × ${money(unitPrice)} = ${money(lineTotal)}`;
       return i.remarks?.trim()
         ? `${productLine}\n\nSpecial request: ${i.remarks.trim()}`
         : productLine;
