@@ -43,13 +43,13 @@ const kgFromPack = (pack: string, count: number) => {
 };
 const packQuantity = (pack: string, count: number) => {
   const lower = pack.toLowerCase().trim();
-  const amountMatch = pack.match(/[\\d.]+/);
+  const amountMatch = pack.match(/[\d.]+/);
   const amount = amountMatch ? Number(amountMatch[0]) : 1;
   if (/kg/.test(lower)) return { qty: amount * count, unit: "kg" };
   if (/grams?/.test(lower)) return { qty: (amount * count) / 1000, unit: "kg" };
-  if (lower === "g" || /\\d+(?:\\.\\d+)?\\s*g(?:\\s|$)/.test(lower)) return { qty: (amount * count) / 1000, unit: "kg" };
+  if (lower === "g" || /\d+(?:\.\d+)?\s*g(?:\s|$)/.test(lower)) return { qty: (amount * count) / 1000, unit: "kg" };
   if (/pcs?|pieces?/.test(lower)) return { qty: amount * count, unit: "piece" };
-  return { qty: amount * count, unit: pack.replace(/[\\d.]+/g, "").trim() || "pack" };
+  return { qty: amount * count, unit: pack.replace(/[\d.]+/g, "").trim() || "pack" };
 };
 const quantityLabel = (qty: number, unit: string) =>
   unit === "kg" ? (qty < 1 ? `${Math.round(qty * 1000)} g` : `${Number(qty.toFixed(3))} kg`) : `${qty} ${unit}`;
@@ -645,7 +645,7 @@ export default function Home() {
   function whatsappUrl(order: Order) {
     const lines = (order.order_items || []).map(i => {
       const rawPackSize = i.pack_size || quantityLabel(Number(i.quantity), i.unit);
-      const packSize = rawPackSize.replace(/^(\\s*\\d+(?:\\.\\d+)?\\s*)piece$/i, (match, quantity: string) =>
+      const packSize = rawPackSize.replace(/^(\s*\d+(?:\.\d+)?\s*)piece$/i, (match, quantity: string) =>
         `${quantity.trim()}${Number(quantity) === 1 ? " piece" : " pieces"}`
       );
       const productLine = `• ${i.item_name} — ${packSize} × ${i.pack_count || 1}`;
@@ -660,7 +660,7 @@ export default function Home() {
       .filter(Boolean)
       .join("\n");
     const message = `Hello ${order.customer_name},\n\nPlease confirm your Gruham order:\n\n${lines}${comments ? `\n\nOrder comments: ${comments}` : ""}\n\nFinal amount to pay: ${money(finalAmount)}\n\nExpected delivery: ${order.delivery_date}\n\nThank you!`;
-    const number = order.customer_phone.replace(/\\D/g, "");
+    const number = order.customer_phone.replace(/\D/g, "");
     return `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
   }
   function whatsapp(order: Order) {
