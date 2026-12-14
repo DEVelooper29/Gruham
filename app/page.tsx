@@ -45,7 +45,11 @@ const packQuantity = (pack: string, count: number) => {
   const lower = pack.toLowerCase();
   const amount = Number(pack.match(/[\d.]+/)?.[0] || 0);
   if (lower.includes("kg") || lower.includes("g")) return { qty: kgFromPack(pack, count), unit: "kg" };
-  if (lower.includes("pcs") || lower.includes("piece")) return { qty: amount * count, unit: "piece" };
+  if (lower.includes("pcs") || lower.includes("piece")) {
+    // A plain unit such as "piece" means one item per selected pack.
+    // Only use the parsed amount when the unit explicitly includes a number (e.g. "6 pieces").
+    return { qty: (amount || 1) * count, unit: "piece" };
+  }
   return { qty: count, unit: pack.replace(/[\d.]+/g, "").trim() || "pack" };
 };
 const quantityLabel = (qty: number, unit: string) =>
