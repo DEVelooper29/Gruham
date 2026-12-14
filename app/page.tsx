@@ -440,8 +440,19 @@ export default function Home() {
     if (deliveryPreference === "Delivery" && !deliveryAddress.trim()) {
       setNotice("Enter the complete delivery address for VFast delivery."); return;
     }
-    if (cart.some(x => x.pack_count <= 0 || x.qty <= 0 || x.price < 0)) {
-      setNotice("Please enter valid quantities and prices."); return;
+    // Validate the actual values persisted for each line item. Use finite-number
+    // checks as well as range checks so NaN/Infinity cannot bypass validation.
+    const invalidCartItem = cart.find(x =>
+      !Number.isFinite(Number(x.pack_count)) ||
+      !Number.isFinite(Number(x.qty)) ||
+      !Number.isFinite(Number(x.price)) ||
+      Number(x.pack_count) <= 0 ||
+      Number(x.qty) <= 0 ||
+      Number(x.price) < 0
+    );
+    if (invalidCartItem) {
+      setNotice(`Please enter a valid quantity and price for ${invalidCartItem.name}.`);
+      return;
     }
     let cid = customerId;
     if (!cid) {
