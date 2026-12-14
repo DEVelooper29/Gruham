@@ -46,7 +46,7 @@ const packQuantity = (pack: string, count: number) => {
   const amount = amountMatch ? Number(amountMatch[0]) : 1;
   const unitText = pack.replace(/\d+(?:\.\d+)?/g, "").trim().toLowerCase();
 
-  // Match complete unit names, not arbitrary substrings.
+  // Match complete unit names, not arbitrary substrings (e.g. "bag" is not grams).
   if (/^(kg|kgs|kilograms?)(?:\s|$)/.test(unitText)) {
     return { qty: amount * count, unit: "kg" };
   }
@@ -56,16 +56,8 @@ const packQuantity = (pack: string, count: number) => {
   if (/^(pcs?|pieces?)(?:\s|$)/.test(unitText)) {
     return { qty: amount * count, unit: "piece" };
   }
-  if (/^dozens?(?:\s|$)/.test(unitText)) {
-    return { qty: amount * count, unit: "dozen" };
-  }
-  if (/^boxes?(?:\s|$)/.test(unitText)) {
-    return { qty: amount * count, unit: "box" };
-  }
-  if (/^lit(?:re|er)s?(?:\s|$)/.test(unitText)) {
-    return { qty: amount * count, unit: "litre" };
-  }
-  return { qty: amount * count, unit: unitText || "pack" };
+  // Keep existing count-based behavior for dozen, box, litre and other units.
+  return { qty: count, unit: unitText || "pack" };
 };
 const quantityLabel = (qty: number, unit: string) =>
   unit === "kg" ? (qty < 1 ? `${Math.round(qty * 1000)} g` : `${Number(qty.toFixed(3))} kg`) : `${qty} ${unit}`;
