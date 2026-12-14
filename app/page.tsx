@@ -42,11 +42,14 @@ const kgFromPack = (pack: string, count: number) => {
   return pack.toLowerCase().includes("kg") ? amount * count : (amount / 1000) * count;
 };
 const packQuantity = (pack: string, count: number) => {
-  const lower = pack.toLowerCase();
-  const amount = Number(pack.match(/[\d.]+/)?.[0] || 0);
-  if (lower.includes("kg") || lower.includes("g")) return { qty: kgFromPack(pack, count), unit: "kg" };
-  if (lower.includes("pcs") || lower.includes("piece")) return { qty: (pack.match(/[\d.]+/) ? amount : 1) * count, unit: "piece" };
-  return { qty: count, unit: pack.replace(/[\d.]+/g, "").trim() || "pack" };
+  const lower = pack.toLowerCase().trim();
+  const amountMatch = pack.match(/[\\d.]+/);
+  const amount = amountMatch ? Number(amountMatch[0]) : 1;
+  if (/kg/.test(lower)) return { qty: amount * count, unit: "kg" };
+  if (/grams?/.test(lower)) return { qty: (amount * count) / 1000, unit: "kg" };
+  if (/(^|\\s)g(\\s|$)/.test(lower)) return { qty: (amount * count) / 1000, unit: "kg" };
+  if (/pcs?|pieces?/.test(lower)) return { qty: amount * count, unit: "piece" };
+  return { qty: amount * count, unit: pack.replace(/[\\d.]+/g, "").trim() || "pack" };
 };
 const quantityLabel = (qty: number, unit: string) =>
   unit === "kg" ? (qty < 1 ? `${Math.round(qty * 1000)} g` : `${Number(qty.toFixed(3))} kg`) : `${qty} ${unit}`;
@@ -641,7 +644,11 @@ export default function Home() {
 
   function whatsappUrl(order: Order) {
     const lines = (order.order_items || []).map(i => {
-      const productLine = `• ${i.item_name} — ${i.pack_size || quantityLabel(Number(i.quantity), i.unit)} × ${i.pack_count || 1}`;
+      const rawPackSize = i.pack_size || quantityLabel(Number(i.quantity), i.unit);
+      const packSize = rawPackSize.replace(/^(\\s*\\d+(?:\\.\\d+)?\\s*)piece$/i, (match, quantity: string) =>
+        `${quantity.trim()}${Number(quantity) === 1 ? " piece" : " pieces"}`
+      );
+      const productLine = `• ${i.item_name} — ${packSize} × ${i.pack_count || 1}`;
       return i.remarks?.trim()
         ? `${productLine}\n\nSpecial request: ${i.remarks.trim()}`
         : productLine;
@@ -656,7 +663,6 @@ export default function Home() {
     const number = order.customer_phone.replace(/\\D/g, "");
     return `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
   }
-
   function whatsapp(order: Order) {
     window.open(whatsappUrl(order), "_blank", "noopener,noreferrer");
   }
