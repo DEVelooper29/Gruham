@@ -370,7 +370,9 @@ export default function Home() {
   function patchCart(index: number, patch: Partial<CartItem>) {
     setCart(old => old.map((x, i) => i === index ? { ...x, ...patch } : x));
   }
-  const total = cart.reduce((sum, x) => sum + x.pack_count * x.price, 0);
+  // Keep the cart total, saved order total, and WhatsApp total aligned.
+  // Quantity is stored in the product's unit; billing is per selected pack.
+  const total = cart.reduce((sum, x) => sum + Number(x.pack_count) * Number(x.price), 0);
   const normalizedOrdersStart = ordersStartDate <= ordersEndDate ? ordersStartDate : ordersEndDate;
   const normalizedOrdersEnd = ordersStartDate <= ordersEndDate ? ordersEndDate : ordersStartDate;
   const visibleOrders = orders.filter(o => o.delivery_date >= normalizedOrdersStart && o.delivery_date <= normalizedOrdersEnd);
@@ -585,11 +587,12 @@ export default function Home() {
     else { await syncOrderPreparationStatus(order.id); await loadAll(); setNotice(`Completed items in ${order.order_number} have been undone. Prepared quantities reset to 0.`); }
   }
   async function addMenu() {
-    if (!newMenuName.trim() || newMenuPrice === "" || Number(newMenuPrice) < 0) {
+    const price = Number(newMenuPrice);
+    if (!newMenuName.trim() || newMenuPrice.trim() === "" || !Number.isFinite(price) || price < 0) {
       setNotice("Enter a product name and valid price."); return;
     }
     const { error } = await supabase.from("menu_items").insert({
-      name: newMenuName.trim(), price: Number(newMenuPrice), unit: newMenuUnit,
+      name: newMenuName.trim(), price, unit: newMenuUnit,
       active: true,
     });
     if (error) setNotice(error.message);
