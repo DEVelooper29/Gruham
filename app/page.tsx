@@ -645,7 +645,7 @@ export default function Home() {
       const packSize = i.pack_size || quantityLabel(Number(i.quantity), i.unit);
       const unitPrice = Number(i.unit_price);
       const lineTotal = unitPrice * packCount;
-      const hasPackSizeAmount = /[\\d.]+/.test(packSize);
+      const hasPackSizeAmount = /[\d.]+/.test(packSize);
       const quantityText = hasPackSizeAmount
         ? `${packCount > 1 ? `${packCount} × ` : ""}${packSize}`
         : quantityLabel(Number(i.quantity), i.unit);
