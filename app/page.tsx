@@ -649,7 +649,7 @@ export default function Home() {
       const quantityText = hasPackSizeAmount
         ? `${packCount > 1 ? `${packCount} × ` : ""}${packSize}`
         : i.unit === "piece"
-          ? \`\${Number(i.quantity)} \${Number(i.quantity) === 1 ? "piece" : "pieces"}\`
+          ? String(Number(i.quantity)) + " " + (Number(i.quantity) === 1 ? "piece" : "pieces")
           : quantityLabel(Number(i.quantity), i.unit);
       const productLine = `• ${i.item_name} — ${quantityText} × ${money(unitPrice)} = ${money(lineTotal)}`;
       return i.remarks?.trim()
